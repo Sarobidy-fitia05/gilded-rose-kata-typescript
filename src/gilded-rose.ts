@@ -1,91 +1,36 @@
-export class Item {
-  name: string;
-  sellIn: number;
-  quality: number;
+import type { Item } from './item.js';
+import { ItemState } from './item-state.js';
+import { ItemUpdaterFactory } from './updater/item-updater-factory.js';
 
-  constructor(name: string, sellIn: number, quality: number) {
-    this.name = name;
-    this.sellIn = sellIn;
-    this.quality = quality;
-  }
-}
+export { Item } from './item.js';
 
-const AGED_BRIE = 'Aged Brie';
-const SULFURAS = 'Sulfuras, Hand of Ragnaros';
-const BACKSTAGE_PASSES = 'Backstage passes to a TAFKAL80ETC concert';
-const MIN_QUALITY = 0;
-const MAX_QUALITY = 50;
-const DOUBLE_GAIN_BELOW_DAYS = 11;
-const TRIPLE_GAIN_BELOW_DAYS = 6;
-
+/**
+ * The inn: once a day, every item of the inventory is updated according to its kind.
+ *
+ * This is the only place where items are modified: the rules compute a new state,
+ * and the result is written back here.
+ */
 export class GildedRose {
-  items: Array<Item>;
+  readonly items: Item[];
 
-  constructor(items = [] as Array<Item>) {
+  constructor(
+    items: Item[] = [],
+    private readonly updaters: ItemUpdaterFactory = new ItemUpdaterFactory(),
+  ) {
     this.items = items;
   }
 
   updateQuality(): Item[] {
     for (const item of this.items) {
-      updateItem(item);
+      this.updateItem(item);
     }
     return this.items;
   }
-}
 
-function updateItem(item: Item): void {
-  if (item.name === SULFURAS) {
-    return;
-  }
+  private updateItem(item: Item): void {
+    const tomorrow = this.updaters.updaterFor(item).nextState(ItemState.from(item));
 
-  updateQualityForTheDay(item);
-  item.sellIn = item.sellIn - 1;
-
-  if (item.sellIn < 0) {
-    updateQualityOnceExpired(item);
-  }
-}
-
-function updateQualityForTheDay(item: Item): void {
-  switch (item.name) {
-    case AGED_BRIE:
-      increaseQuality(item);
-      break;
-    case BACKSTAGE_PASSES:
-      increaseQuality(item);
-      if (item.sellIn < DOUBLE_GAIN_BELOW_DAYS) {
-        increaseQuality(item);
-      }
-      if (item.sellIn < TRIPLE_GAIN_BELOW_DAYS) {
-        increaseQuality(item);
-      }
-      break;
-    default:
-      decreaseQuality(item);
-  }
-}
-
-function updateQualityOnceExpired(item: Item): void {
-  switch (item.name) {
-    case AGED_BRIE:
-      increaseQuality(item);
-      break;
-    case BACKSTAGE_PASSES:
-      item.quality = MIN_QUALITY;
-      break;
-    default:
-      decreaseQuality(item);
-  }
-}
-
-function increaseQuality(item: Item): void {
-  if (item.quality < MAX_QUALITY) {
-    item.quality = item.quality + 1;
-  }
-}
-
-function decreaseQuality(item: Item): void {
-  if (item.quality > MIN_QUALITY) {
-    item.quality = item.quality - 1;
+    item.sellIn = tomorrow.sellIn;
+    item.quality = tomorrow.quality;
   }
 }
