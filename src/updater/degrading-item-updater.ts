@@ -8,6 +8,9 @@ import { AgingItemUpdater } from './aging-item-updater.js';
 export class DegradingItemUpdater extends AgingItemUpdater {
   constructor(private readonly dailyLoss: number) {
     super();
+    if (!Number.isInteger(dailyLoss) || dailyLoss < 1) {
+      throw new RangeError(`The daily quality loss must be a whole number of at least 1, got ${dailyLoss}.`);
+    }
   }
 
   protected changeQualityForTheDay(state: ItemState): ItemState {

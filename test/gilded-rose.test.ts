@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { InvalidInventoryError } from '../src/errors.js';
 import { GildedRose, Item } from '../src/gilded-rose.js';
 
 /**
@@ -154,5 +155,46 @@ describe('the inventory', () => {
 
   it('is empty by default', () => {
     expect(new GildedRose().updateQuality()).toEqual([]);
+  });
+});
+
+describe('invalid input is reported, not hidden', () => {
+  it('rejects an inventory containing something else than an item', () => {
+    const notAnItem = { name: NORMAL, sellIn: 5, quality: 10 };
+
+    expect(() => new GildedRose([new Item(NORMAL, 5, 10), notAnItem as Item])).toThrow(
+      new InvalidInventoryError('The inventory must only contain Item objects, got Object at position 1.'),
+    );
+  });
+
+  it.each([
+    [null, 'null'],
+    [undefined, 'undefined undefined'],
+    [42, 'number 42'],
+    ['Aged Brie', 'string Aged Brie'],
+    [Object.create(null), 'object'],
+  ])('says what was found instead of an item (%s)', (notAnItem, description) => {
+    const create = () => new GildedRose([notAnItem as Item]);
+
+    expect(create).toThrow(InvalidInventoryError);
+    expect(create).toThrow(`got ${description} at position 0.`);
+  });
+
+  it('raises an error that can be recognized by its name', () => {
+    expect(() => new GildedRose([null as unknown as Item])).toThrow(
+      expect.objectContaining({ name: 'InvalidInventoryError' }),
+    );
+  });
+
+  it('rejects an item whose quality is not a whole number', () => {
+    const app = new GildedRose([new Item(NORMAL, 5, '20' as unknown as number)]);
+
+    expect(() => app.updateQuality()).toThrow(InvalidInventoryError);
+  });
+
+  it('rejects an item whose sell-in is not a whole number', () => {
+    const app = new GildedRose([new Item(NORMAL, Number.NaN, 20)]);
+
+    expect(() => app.updateQuality()).toThrow(/sellIn of "\+5 Dexterity Vest" must be a whole number/);
   });
 });

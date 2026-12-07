@@ -40,4 +40,10 @@ describe('an updater', () => {
     expect(tomorrow).toEqual(ItemState.of(-1, 18));
   });
 
+  it('refuses a daily loss of less than one point', () => {
+    expect(() => new DegradingItemUpdater(0)).toThrow(
+      new RangeError('The daily quality loss must be a whole number of at least 1, got 0.'),
+    );
+    expect(() => new DegradingItemUpdater(1.5)).toThrow(RangeError);
+  });
 });

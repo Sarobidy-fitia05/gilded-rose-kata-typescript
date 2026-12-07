@@ -1,4 +1,5 @@
-import type { Item } from './item.js';
+import { InvalidInventoryError } from './errors.js';
+import { Item } from './item.js';
 import { ItemState } from './item-state.js';
 import { ItemUpdaterFactory } from './updater/item-updater-factory.js';
 
@@ -17,6 +18,7 @@ export class GildedRose {
     items: Item[] = [],
     private readonly updaters: ItemUpdaterFactory = new ItemUpdaterFactory(),
   ) {
+    assertOnlyItems(items);
     this.items = items;
   }
 
@@ -33,4 +35,12 @@ export class GildedRose {
     item.sellIn = tomorrow.sellIn;
     item.quality = tomorrow.quality;
   }
+}
+
+function assertOnlyItems(items: readonly unknown[]): void {
+  items.forEach((item, position) => {
+    if (!(item instanceof Item)) {
+      throw InvalidInventoryError.notAnItem(position, item);
+    }
+  });
 }

@@ -1,3 +1,4 @@
+import { InvalidInventoryError } from './errors.js';
 import type { Item } from './item.js';
 
 export const MIN_QUALITY = 0;
@@ -22,6 +23,8 @@ export class ItemState {
   }
 
   static from(item: Item): ItemState {
+    assertWholeNumber(item, 'sellIn');
+    assertWholeNumber(item, 'quality');
     return new ItemState(item.sellIn, item.quality);
   }
 
@@ -55,5 +58,11 @@ export class ItemState {
 
   private withQuality(quality: number): ItemState {
     return new ItemState(this.sellIn, quality);
+  }
+}
+
+function assertWholeNumber(item: Item, field: 'sellIn' | 'quality'): void {
+  if (!Number.isInteger(item[field])) {
+    throw InvalidInventoryError.notAWholeNumber(item.name, field, item[field]);
   }
 }
