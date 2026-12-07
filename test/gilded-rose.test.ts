@@ -102,10 +102,24 @@ describe('a backstage pass', () => {
   });
 });
 
-describe('a conjured item (current behavior)', () => {
-  it('degrades like a normal item', () => {
-    expectState(updateOnce(CONJURED, 10, 20), 9, 19);
-    expectState(updateOnce(CONJURED, 0, 20), -1, 18);
+describe('a conjured item', () => {
+  it('loses two quality points per day', () => {
+    expectState(updateOnce(CONJURED, 10, 20), 9, 18);
+  });
+
+  it('loses four quality points once past its sell-by date', () => {
+    expectState(updateOnce(CONJURED, 0, 20), -1, 16);
+    expectState(updateOnce(CONJURED, -3, 20), -4, 16);
+  });
+
+  it('never has a negative quality', () => {
+    expectState(updateOnce(CONJURED, 5, 1), 4, 0);
+    expectState(updateOnce(CONJURED, 5, 0), 4, 0);
+    expectState(updateOnce(CONJURED, 0, 3), -1, 0);
+  });
+
+  it('is any item whose name starts with "Conjured"', () => {
+    expectState(updateOnce('Conjured Elixir of the Mongoose', 5, 10), 4, 8);
   });
 });
 
